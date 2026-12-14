@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -eq 0 ]]; then
+  echo 'usage: scripts/delusional "task" --file path [--learn] --check command args...' >&2
+  exit 2
+fi
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+home=${DEVIN_CONFIG_HOME:-"$HOME/.config/devin"}
+python3 "$root/scripts/audit.py" --skills-root "$home/skills" \
+  --config "$home/pstack/config.md" --live-models
+devin doctor
+task=$1
+shift
+request=$(python3 "$home/skills/delusional/lab.py" start --task "$task" "$@")
+printf '%s\n' "$request"
+exec devin --model gpt-6-3-astra-max -- \
+  "Use the installed delusional skill. Continue this run, not a new one. I request its three builders and three independent reviewers, and replay workers only if enabled. Run state: $request"
